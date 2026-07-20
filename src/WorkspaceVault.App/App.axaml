@@ -1,0 +1,18 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sty="using:FluentAvalonia.Styling"
+             x:Class="WorkspaceVault.App.App"
+             RequestedThemeVariant="Dark">
+
+    <Application.Resources>
+        <!-- Bundled fonts, matching the GitHub Copilot Desktop stack. Both are
+             SIL OFL-licensed. UiFont covers all UI/label/body text; MonoFont
+             is used wherever monospace alignment matters (code, paths, ids). -->
+        <FontFamily x:Key="UiFont">avares://WorkspaceVault/Assets/Fonts/MonaSans.ttf#Mona Sans VF</FontFamily>
+        <FontFamily x:Key="MonoFont">avares://WorkspaceVault/Assets/Fonts/MonaspaceNeon.ttf#Monaspace Neon Var</FontFamily>
+    </Application.Resources>
+
+    <Application.Styles>
+        <sty:FluentAvaloniaTheme />
+    </Application.Styles>
+</Application>

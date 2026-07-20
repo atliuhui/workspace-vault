@@ -1,0 +1,79 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:ui="using:FluentAvalonia.UI.Controls"
+        xmlns:ic="using:FluentIcons.Avalonia.Fluent"
+        xmlns:app="clr-namespace:WorkspaceVault.App"
+        mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="700"
+        x:Class="WorkspaceVault.App.MainWindow"
+        Width="1100" Height="700"
+        Title="Workspace Vault"
+        FontFamily="{StaticResource UiFont}"
+        TransparencyLevelHint="Mica,AcrylicBlur">
+
+  <ui:FANavigationView x:Name="Nav"
+                       PaneDisplayMode="Left"
+                       OpenPaneLength="240"
+                       IsBackButtonVisible="False"
+                       IsSettingsVisible="False"
+                       PaneTitle="Workspace Vault"
+                       SelectionChanged="OnNavSelectionChanged">
+
+    <ui:FANavigationView.MenuItems>
+
+      <ui:FANavigationViewItem Content="Vaults" Tag="vaults">
+        <ui:FANavigationViewItem.IconSource>
+          <ic:SymbolIconSource Symbol="FolderMultiple" IconVariant="Regular" />
+        </ui:FANavigationViewItem.IconSource>
+      </ui:FANavigationViewItem>
+
+      <ui:FANavigationViewItem Content="Clipboard" Tag="clipboard">
+        <ui:FANavigationViewItem.IconSource>
+          <ic:SymbolIconSource Symbol="ClipboardPaste" IconVariant="Filled" />
+        </ui:FANavigationViewItem.IconSource>
+      </ui:FANavigationViewItem>
+
+      <ui:FANavigationViewItem Content="Scanners" Tag="scanners-group" IsExpanded="True" SelectsOnInvoked="False">
+        <ui:FANavigationViewItem.IconSource>
+          <ic:SymbolIconSource Symbol="BoxMultipleSearch" IconVariant="Regular" />
+        </ui:FANavigationViewItem.IconSource>
+        <ui:FANavigationViewItem.MenuItems>
+          <ui:FANavigationViewItem Content="GitRepo"       Tag="scanner:gitrepo">
+            <ui:FANavigationViewItem.IconSource><ic:SymbolIconSource Symbol="AppFolder" IconVariant="Filled" /></ui:FANavigationViewItem.IconSource>
+          </ui:FANavigationViewItem>
+          <ui:FANavigationViewItem Content="ResilioSync"   Tag="scanner:resilio">
+            <ui:FANavigationViewItem.IconSource><ic:SymbolIconSource Symbol="AppFolder" IconVariant="Filled" /></ui:FANavigationViewItem.IconSource>
+          </ui:FANavigationViewItem>
+          <ui:FANavigationViewItem Content="Pip (global)"  Tag="scanner:pip">
+            <ui:FANavigationViewItem.IconSource><ic:SymbolIconSource Symbol="AppFolder" IconVariant="Filled" /></ui:FANavigationViewItem.IconSource>
+          </ui:FANavigationViewItem>
+          <ui:FANavigationViewItem Content="Npm (global)"  Tag="scanner:npm">
+            <ui:FANavigationViewItem.IconSource><ic:SymbolIconSource Symbol="AppFolder" IconVariant="Filled" /></ui:FANavigationViewItem.IconSource>
+          </ui:FANavigationViewItem>
+          <ui:FANavigationViewItem Content="MSStore"       Tag="scanner:msstore"  IsVisible="{x:Static app:Platform.IsWindows}">
+            <ui:FANavigationViewItem.IconSource><ic:SymbolIconSource Symbol="AppFolder" IconVariant="Filled" /></ui:FANavigationViewItem.IconSource>
+          </ui:FANavigationViewItem>
+          <ui:FANavigationViewItem Content="Winget"        Tag="scanner:winget"   IsVisible="{x:Static app:Platform.IsWindows}">
+            <ui:FANavigationViewItem.IconSource><ic:SymbolIconSource Symbol="AppFolder" IconVariant="Filled" /></ui:FANavigationViewItem.IconSource>
+          </ui:FANavigationViewItem>
+          <ui:FANavigationViewItem Content="Scoop"         Tag="scanner:scoop"    IsVisible="{x:Static app:Platform.IsWindows}">
+            <ui:FANavigationViewItem.IconSource><ic:SymbolIconSource Symbol="AppFolder" IconVariant="Filled" /></ui:FANavigationViewItem.IconSource>
+          </ui:FANavigationViewItem>
+          <ui:FANavigationViewItem Content="MacStore"      Tag="scanner:macstore" IsVisible="{x:Static app:Platform.IsMacOS}">
+            <ui:FANavigationViewItem.IconSource><ic:SymbolIconSource Symbol="AppFolder" IconVariant="Filled" /></ui:FANavigationViewItem.IconSource>
+          </ui:FANavigationViewItem>
+          <ui:FANavigationViewItem Content="Cask"          Tag="scanner:cask"     IsVisible="{x:Static app:Platform.IsMacOS}">
+            <ui:FANavigationViewItem.IconSource><ic:SymbolIconSource Symbol="AppFolder" IconVariant="Filled" /></ui:FANavigationViewItem.IconSource>
+          </ui:FANavigationViewItem>
+          <ui:FANavigationViewItem Content="Homebrew"      Tag="scanner:brew"     IsVisible="{x:Static app:Platform.IsMacOS}">
+            <ui:FANavigationViewItem.IconSource><ic:SymbolIconSource Symbol="AppFolder" IconVariant="Filled" /></ui:FANavigationViewItem.IconSource>
+          </ui:FANavigationViewItem>
+        </ui:FANavigationViewItem.MenuItems>
+      </ui:FANavigationViewItem>
+
+    </ui:FANavigationView.MenuItems>
+
+    <ContentControl x:Name="ContentHost" />
+  </ui:FANavigationView>
+</Window>

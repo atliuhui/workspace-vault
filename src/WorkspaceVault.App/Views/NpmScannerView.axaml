@@ -1,0 +1,194 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ic="using:FluentIcons.Avalonia.Fluent"
+             xmlns:vm="using:WorkspaceVault.App.ViewModels.Scanners"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="600"
+             x:Class="WorkspaceVault.App.Views.NpmScannerView"
+             x:DataType="vm:NpmScannerViewModel">
+  <Grid Margin="24" RowDefinitions="Auto,Auto,*">
+    <TextBlock Grid.Row="0" FontSize="28" FontWeight="SemiBold" Text="Npm global scanner" />
+    <TextBlock Grid.Row="1" Margin="0,4,0,0" Opacity="0.7" TextWrapping="Wrap"
+               Text="Pick a Node.js install on the left. Scan runs `npm ls -g --depth 0 --json` and lists globally-installed packages. Tick the ones you want to remember; changes are saved automatically." />
+
+    <Grid Grid.Row="2" Margin="0,16,0,0" ColumnDefinitions="260,*" Grid.IsSharedSizeScope="True">
+      <!-- Left: entries -->
+      <Border Grid.Column="0" Padding="12" Margin="0,0,12,0"
+              Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+              BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+              BorderThickness="1" CornerRadius="6">
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" SharedSizeGroup="PaneHeader" />
+            <RowDefinition Height="Auto" SharedSizeGroup="PaneToolbar" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" SharedSizeGroup="PaneStatus" />
+          </Grid.RowDefinitions>
+
+          <StackPanel Grid.Row="0" Spacing="2">
+            <TextBlock FontWeight="SemiBold" Text="Entries" />
+            <TextBlock FontSize="11" Opacity="0.6"
+                       TextTrimming="CharacterEllipsis"
+                       Text="scans.npm (wv-config.yml)" />
+          </StackPanel>
+
+          <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" Margin="0,8,0,8">
+            <TextBox Grid.Column="0" Watermark="Filter…" MinHeight="0"
+                     Text="{Binding FilterText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+            <Button Grid.Column="1" Margin="4,0,0,0" Click="OnAddEntryClick"
+                    ToolTip.Tip="Add an npm entry">
+              <ic:SymbolIcon Symbol="Add" FontSize="14" />
+            </Button>
+            <Button Grid.Column="2" Margin="4,0,0,0" Click="OnReloadClick"
+                    ToolTip.Tip="Reload wv-config.yml">
+              <ic:SymbolIcon Symbol="ArrowClockwise" FontSize="14" />
+            </Button>
+          </Grid>
+
+          <ListBox Grid.Row="2" ItemsSource="{Binding FilteredEntries}"
+                   SelectedItem="{Binding SelectedEntry, Mode=TwoWay}">
+            <ListBox.Styles>
+              <Style Selector="ListBoxItem">
+                <Setter Property="Padding" Value="6,4" />
+              </Style>
+              <Style Selector="StackPanel.entryActions">
+                <Setter Property="Opacity" Value="0" />
+              </Style>
+              <Style Selector="ListBoxItem:pointerover StackPanel.entryActions">
+                <Setter Property="Opacity" Value="1" />
+              </Style>
+              <Style Selector="ListBoxItem:selected StackPanel.entryActions">
+                <Setter Property="Opacity" Value="1" />
+              </Style>
+              <Style Selector="Button.entryRowButton">
+                <Setter Property="Padding" Value="4,2" />
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="MinWidth" Value="0" />
+                <Setter Property="MinHeight" Value="0" />
+              </Style>
+            </ListBox.Styles>
+            <ListBox.ItemTemplate>
+              <DataTemplate DataType="vm:NpmEntryViewModel">
+                <Grid ColumnDefinitions="Auto,*,Auto" Background="Transparent">
+                  <ic:SymbolIcon Grid.Column="0" Symbol="Apps" IconVariant="Filled" FontSize="14"
+                                 VerticalAlignment="Center" Margin="0,0,6,0" />
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding CommandDisplay}" FontSize="11" Opacity="0.6"
+                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding CommandDisplay}" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="2" Classes="entryActions"
+                              Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                    <Button Classes="entryRowButton" Click="OnRemoveEntryClick"
+                            IsVisible="{Binding ShowDeleteIdle}"
+                            ToolTip.Tip="Remove from config">
+                      <ic:SymbolIcon Symbol="Dismiss" FontSize="14" />
+                    </Button>
+                    <Button Classes="entryRowButton"
+                            IsVisible="{Binding ShowDeleteArmed}"
+                            Click="OnRemoveEntryClick"
+                            Background="{DynamicResource SystemFillColorCriticalBackgroundBrush}"
+                            Foreground="White"
+                            ToolTip.Tip="Click again to confirm removal">
+                      <ic:SymbolIcon Symbol="Delete" FontSize="14" />
+                    </Button>
+                  </StackPanel>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+
+          <TextBlock Grid.Row="3" Margin="0,8,0,0" Opacity="0.7" FontSize="12"
+                     Text="{Binding StatusText}" />
+        </Grid>
+      </Border>
+
+      <!-- Right: scan panel -->
+      <Border Grid.Column="1" Padding="12"
+              Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+              BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+              BorderThickness="1" CornerRadius="6">
+        <Panel>
+          <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
+                      IsVisible="{Binding !HasEntry}" Opacity="0.6" Spacing="8">
+            <ic:SymbolIcon Symbol="BoxMultipleSearch" IconVariant="Regular" FontSize="48"
+                           HorizontalAlignment="Center" />
+            <TextBlock TextAlignment="Center" Text="Select an npm entry on the left." />
+          </StackPanel>
+
+          <Grid IsVisible="{Binding HasEntry}">
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" SharedSizeGroup="PaneHeader" />
+              <RowDefinition Height="Auto" SharedSizeGroup="PaneToolbar" />
+              <RowDefinition Height="*" />
+              <RowDefinition Height="Auto" SharedSizeGroup="PaneStatus" />
+            </Grid.RowDefinitions>
+
+            <StackPanel Grid.Row="0" Spacing="2">
+              <TextBlock FontWeight="SemiBold" Text="{Binding SelectedEntry.Name, FallbackValue=''}" />
+              <TextBlock FontSize="11" Opacity="0.6"
+                         Text="{Binding ResolvedCommandText}" TextTrimming="CharacterEllipsis"
+                         ToolTip.Tip="{Binding ResolvedCommandText}" />
+              <TextBlock FontSize="11" Opacity="0.6"
+                         Text="{Binding OutputPath}" TextTrimming="CharacterEllipsis"
+                         ToolTip.Tip="{Binding OutputPath}" />
+            </StackPanel>
+
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="6" Margin="0,8,0,8">
+              <Button Click="OnScanClick" ToolTip.Tip="Run npm ls -g">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <ic:SymbolIcon Symbol="Search" FontSize="14" />
+                  <TextBlock Text="Scan" />
+                </StackPanel>
+              </Button>
+              <Button Click="OnRevealOutputClick" ToolTip.Tip="Open output folder">
+                <ic:SymbolIcon Symbol="FolderOpen" FontSize="14" />
+              </Button>
+              <TextBlock VerticalAlignment="Center" Opacity="0.6" FontSize="12" Margin="8,0,0,0"
+                         Text="Changes are saved automatically." />
+            </StackPanel>
+
+            <Border Grid.Row="2" Padding="0"
+                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1" CornerRadius="4">
+              <Grid RowDefinitions="Auto,*">
+                <Grid Grid.Row="0" ColumnDefinitions="32,3*,1.2*,80"
+                      Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                  <TextBlock Grid.Column="1" Margin="8,6" FontWeight="SemiBold" FontSize="12" Text="Package" />
+                  <TextBlock Grid.Column="2" Margin="8,6" FontWeight="SemiBold" FontSize="12" Text="Version" />
+                  <TextBlock Grid.Column="3" Margin="8,6" FontWeight="SemiBold" FontSize="12" Text="State" />
+                </Grid>
+                <ScrollViewer Grid.Row="1">
+                  <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:NpmRowViewModel">
+                        <Grid ColumnDefinitions="32,3*,1.2*,80" Height="28">
+                          <CheckBox Grid.Column="0" Margin="6,0" IsChecked="{Binding IsChecked}"
+                                    IsEnabled="{Binding !IsMissing}" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="1" Margin="8,0" VerticalAlignment="Center"
+                                     Text="{Binding Name}" TextTrimming="CharacterEllipsis"
+                                     ToolTip.Tip="{Binding Name}" />
+                          <TextBlock Grid.Column="2" Margin="8,0" VerticalAlignment="Center"
+                                     FontFamily="{StaticResource MonoFont}"
+                                     Text="{Binding Version}" Opacity="0.85" />
+                          <TextBlock Grid.Column="3" Margin="8,0" VerticalAlignment="Center"
+                                     FontSize="12" Opacity="0.7" Text="{Binding StateLabel}" />
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </ScrollViewer>
+              </Grid>
+            </Border>
+
+            <TextBlock Grid.Row="3" Margin="0,8,0,0" Opacity="0.7" FontSize="12"
+                       Text="{Binding StatusText}" />
+          </Grid>
+        </Panel>
+      </Border>
+    </Grid>
+  </Grid>
+</UserControl>
+

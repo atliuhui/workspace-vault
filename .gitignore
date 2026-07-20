@@ -427,3 +427,7 @@ FodyWeavers.xsd
 *.msix
 *.msm
 *.msp
+README.html
+
+# Workspace Vault build output
+/dist/

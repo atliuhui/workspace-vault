@@ -1,0 +1,324 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:WorkspaceVault.App.ViewModels"
+             xmlns:ic="using:FluentIcons.Avalonia.Fluent"
+             xmlns:conv="using:WorkspaceVault.App.Converters"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="600"
+             x:Class="WorkspaceVault.App.Views.VaultsView"
+             x:DataType="vm:VaultsViewModel">
+  <UserControl.Resources>
+    <conv:DepthToWidthConverter x:Key="DepthToWidth" />
+  </UserControl.Resources>
+  <Grid Margin="24" RowDefinitions="Auto,Auto,*">
+    <TextBlock Grid.Row="0" FontSize="28" FontWeight="SemiBold" Text="Vaults" />
+    <TextBlock Grid.Row="1" Margin="0,4,0,0" Opacity="0.7" TextWrapping="Wrap"
+               Text="Pick a source on the left. In the tree on the right, click + to author a .filekeep at a folder (making it and its descendants selectable), × to remove one, and tick items to include them." />
+
+    <Grid Grid.Row="2" Margin="0,16,0,0" ColumnDefinitions="260,*" Grid.IsSharedSizeScope="True">
+      <!-- Left: sources (flat list) -->
+      <Border Grid.Column="0" Padding="12" Margin="0,0,12,0"
+              Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+              BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+              BorderThickness="1" CornerRadius="6">
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" SharedSizeGroup="PaneHeader" />
+            <RowDefinition Height="Auto" SharedSizeGroup="PaneToolbar" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" SharedSizeGroup="PaneStatus" />
+          </Grid.RowDefinitions>
+
+          <!-- Header -->
+          <StackPanel Grid.Row="0" Spacing="2">
+            <TextBlock FontWeight="SemiBold" Text="Sources" />
+            <TextBlock FontSize="11" Opacity="0.6"
+                       TextTrimming="CharacterEllipsis"
+                       Text="{Binding ConfigPathDisplay, FallbackValue=''}" />
+          </StackPanel>
+
+          <!-- Toolbar: filter + add + reload -->
+          <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" Margin="0,8,0,8">
+            <TextBox Grid.Column="0" Watermark="Filter…" MinHeight="0"
+                     Text="{Binding FilterText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+            <Button Grid.Column="1" Margin="4,0,0,0" Click="OnAddSourceClick"
+                    ToolTip.Tip="Add a local folder as a source">
+              <ic:SymbolIcon Symbol="FolderAdd" FontSize="14" />
+            </Button>
+            <Button Grid.Column="2" Margin="4,0,0,0" Click="OnReloadClick"
+                    ToolTip.Tip="Reload wv-config.yml">
+              <ic:SymbolIcon Symbol="ArrowClockwise" FontSize="14" />
+            </Button>
+          </Grid>
+
+          <!-- Content -->
+          <ListBox Grid.Row="2" x:Name="SourcesList"
+                   ItemsSource="{Binding FilteredSources}"
+                   SelectedItem="{Binding SelectedSource, Mode=TwoWay}">
+            <ListBox.Styles>
+              <Style Selector="ListBoxItem">
+                <Setter Property="Padding" Value="6,4" />
+              </Style>
+              <!-- Per-row actions: reveal + delete, visible on hover only. -->
+              <Style Selector="StackPanel.sourceActions">
+                <Setter Property="Opacity" Value="0" />
+              </Style>
+              <Style Selector="ListBoxItem:pointerover StackPanel.sourceActions">
+                <Setter Property="Opacity" Value="1" />
+              </Style>
+              <Style Selector="ListBoxItem:selected StackPanel.sourceActions">
+                <Setter Property="Opacity" Value="1" />
+              </Style>
+              <Style Selector="Button.sourceRowButton">
+                <Setter Property="Padding" Value="4,2" />
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="MinWidth" Value="0" />
+                <Setter Property="MinHeight" Value="0" />
+              </Style>
+            </ListBox.Styles>
+            <ListBox.ItemTemplate>
+              <DataTemplate DataType="vm:VaultSourceViewModel">
+                <Grid ColumnDefinitions="Auto,*,Auto" Background="Transparent">
+                  <ic:SymbolIcon Grid.Column="0" Symbol="Folder" IconVariant="Regular" FontSize="14"
+                                 VerticalAlignment="Center" Margin="0,0,6,0" />
+                  <TextBlock Grid.Column="1" Text="{Binding DisplayName}" VerticalAlignment="Center"
+                             TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Path}" />
+                  <StackPanel Grid.Column="2" Classes="sourceActions"
+                              Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                    <Button Classes="sourceRowButton" Click="OnRevealSourceItemClick"
+                            ToolTip.Tip="Open folder">
+                      <ic:SymbolIcon Symbol="FolderOpen" FontSize="14" />
+                    </Button>
+                    <Button Classes="sourceRowButton" Click="OnRemoveSourceItemClick"
+                            IsVisible="{Binding ShowDeleteIdle}"
+                            ToolTip.Tip="Remove from config">
+                      <ic:SymbolIcon Symbol="Dismiss" FontSize="14" />
+                    </Button>
+                    <Button Classes="sourceRowButton"
+                            IsVisible="{Binding ShowDeleteArmed}"
+                            Click="OnRemoveSourceItemClick"
+                            Background="{DynamicResource SystemFillColorCriticalBackgroundBrush}"
+                            Foreground="White"
+                            ToolTip.Tip="Click again to confirm removal">
+                      <ic:SymbolIcon Symbol="Delete" FontSize="14" />
+                    </Button>
+                  </StackPanel>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+
+          <!-- Status -->
+          <TextBlock Grid.Row="3" Margin="0,8,0,0" Opacity="0.7" FontSize="12"
+                     Text="{Binding StatusText}" />
+        </Grid>
+      </Border>
+
+      <!-- Right: unified source editor -->
+      <Border Grid.Column="1" Padding="12"
+              Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+              BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+              BorderThickness="1" CornerRadius="6">
+        <Panel>
+          <!-- Empty state -->
+          <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
+                      IsVisible="{Binding !HasSelection}" Opacity="0.6" Spacing="8">
+            <ic:SymbolIcon Symbol="Vault" IconVariant="Regular" FontSize="48"
+                           HorizontalAlignment="Center" />
+            <TextBlock TextAlignment="Center" Text="Select a source on the left." />
+          </StackPanel>
+
+          <ContentControl Content="{Binding SelectedEditor}" IsVisible="{Binding HasSelection}">
+            <ContentControl.ContentTemplate>
+              <DataTemplate DataType="vm:VaultSourceEditorViewModel">
+                <Grid>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" SharedSizeGroup="PaneHeader" />
+                    <RowDefinition Height="Auto" SharedSizeGroup="PaneToolbar" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" SharedSizeGroup="PaneStatus" />
+                  </Grid.RowDefinitions>
+
+                  <!-- Header -->
+                  <StackPanel Grid.Row="0" Spacing="2">
+                    <TextBlock FontWeight="SemiBold" Text="Source" />
+                    <TextBlock FontSize="11" Opacity="0.6"
+                               Text="{Binding SourcePath}" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+
+                  <!-- Toolbar -->
+                  <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="6" Margin="0,8,0,8">
+                    <TextBlock VerticalAlignment="Center" Opacity="0.7" FontSize="12"
+                               Text="Changes are saved automatically." />
+                  </StackPanel>
+
+                  <!-- Content -->
+                  <Border Grid.Row="2" Padding="4"
+                          BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                          BorderThickness="1" CornerRadius="4">
+                    <ListBox ItemsSource="{Binding FlatRows}"
+                             Background="Transparent" BorderThickness="0"
+                             SelectionMode="Single"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                      <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <VirtualizingStackPanel />
+                        </ItemsPanelTemplate>
+                      </ListBox.ItemsPanel>
+                      <ListBox.Styles>
+                        <!-- Strip ListBox chrome; rows own their look. -->
+                        <Style Selector="ListBoxItem">
+                          <Setter Property="Padding" Value="0" />
+                          <Setter Property="MinHeight" Value="24" />
+                          <Setter Property="Focusable" Value="False" />
+                        </Style>
+                        <Style Selector="ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+                          <Setter Property="Background" Value="Transparent" />
+                          <Setter Property="CornerRadius" Value="4" />
+                        </Style>
+                        <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+                          <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                        </Style>
+                        <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+                          <Setter Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}" />
+                        </Style>
+                        <Style Selector="ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+                          <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                        </Style>
+                        <Style Selector="ListBoxItem:selected:focus /template/ ContentPresenter#PART_ContentPresenter">
+                          <Setter Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}" />
+                        </Style>
+                        <!-- Hover-only row actions: opacity 0 by default, 1 when the row is hovered. -->
+                        <Style Selector="StackPanel.rowActions">
+                          <Setter Property="Opacity" Value="0" />
+                        </Style>
+                        <Style Selector="Grid.rowRoot:pointerover StackPanel.rowActions">
+                          <Setter Property="Opacity" Value="1" />
+                        </Style>
+                        <Style Selector="Button.rowActionButton">
+                          <Setter Property="Padding" Value="4,2" />
+                          <Setter Property="Background" Value="Transparent" />
+                          <Setter Property="BorderThickness" Value="0" />
+                          <Setter Property="MinWidth" Value="0" />
+                          <Setter Property="MinHeight" Value="0" />
+                        </Style>
+                        <!-- Chevron button: no chrome, tiny hit area. -->
+                        <Style Selector="Button.chevron">
+                          <Setter Property="Background" Value="Transparent" />
+                          <Setter Property="BorderThickness" Value="0" />
+                          <Setter Property="Padding" Value="2" />
+                          <Setter Property="MinWidth" Value="0" />
+                          <Setter Property="MinHeight" Value="0" />
+                          <Setter Property="Focusable" Value="False" />
+                        </Style>
+                        <!-- Unit-root visual state: filled folder icon + accent color + semibold text. -->
+                        <Style Selector="ic|SymbolIcon.unitRootIcon">
+                          <Setter Property="IconVariant" Value="Filled" />
+                          <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                        </Style>
+                        <Style Selector="TextBlock.unitRootLabel">
+                          <Setter Property="FontWeight" Value="SemiBold" />
+                          <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                        </Style>
+                        <!-- Shadowed-unit visual state: warning color; the nested .filekeep has no effect. -->
+                        <Style Selector="ic|SymbolIcon.shadowedUnitIcon">
+                          <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                        </Style>
+                        <Style Selector="TextBlock.shadowedUnitLabel">
+                          <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                        </Style>
+                      </ListBox.Styles>
+                      <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:VaultNodeViewModel">
+                          <Grid Classes="rowRoot"
+                                ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto"
+                                HorizontalAlignment="Stretch" Height="24" Background="Transparent">
+                            <!-- Column 0: depth indent -->
+                            <Border Grid.Column="0"
+                                    Width="{Binding Depth, Converter={StaticResource DepthToWidth}}" />
+                            <!-- Column 1: chevron (directories only) -->
+                            <Button Grid.Column="1" Classes="chevron"
+                                    IsVisible="{Binding IsDirectory}"
+                                    Click="OnChevronClick"
+                                    VerticalAlignment="Center"
+                                    ToolTip.Tip="Expand / collapse">
+                              <Panel Width="12" Height="12">
+                                <ic:SymbolIcon FontSize="10" Symbol="ChevronRight"
+                                               IsVisible="{Binding !IsExpanded}" />
+                                <ic:SymbolIcon FontSize="10" Symbol="ChevronDown"
+                                               IsVisible="{Binding IsExpanded}" />
+                              </Panel>
+                            </Button>
+                            <!-- Column 2: checkbox (only for owned nodes) -->
+                            <CheckBox Grid.Column="2" IsThreeState="True"
+                                      IsVisible="{Binding AllowCheck}"
+                                      IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                                      VerticalAlignment="Center"
+                                      MinWidth="0" Padding="0" Margin="0,0,6,0" />
+                            <!-- Column 3: file/folder icon -->
+                            <Panel Grid.Column="3" VerticalAlignment="Center" Margin="0,0,6,0">
+                              <ic:SymbolIcon FontSize="14" Symbol="Folder"
+                                             Classes.unitRootIcon="{Binding IsUnitRoot}"
+                                             Classes.shadowedUnitIcon="{Binding IsShadowedUnit}"
+                                             IsVisible="{Binding IsDirectory}"
+                                             ToolTip.Tip="{Binding ShadowWarningText}" />
+                              <ic:SymbolIcon FontSize="14" Symbol="Document"
+                                             IsVisible="{Binding !IsDirectory}" />
+                            </Panel>
+                            <!-- Column 4: name -->
+                            <TextBlock Grid.Column="4" Text="{Binding Name}" VerticalAlignment="Center"
+                                       Classes.unitRootLabel="{Binding IsUnitRoot}"
+                                       Classes.shadowedUnitLabel="{Binding IsShadowedUnit}"
+                                       ToolTip.Tip="{Binding ShadowWarningText}" />
+                            <!-- Column 5: hover row actions -->
+                            <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="2"
+                                        HorizontalAlignment="Right" VerticalAlignment="Center"
+                                        Margin="0,0,16,0">
+                              <StackPanel Classes="rowActions" Orientation="Horizontal" Spacing="2">
+                                <Button Classes="rowActionButton"
+                                        IsVisible="{Binding AllowCreateUnit}"
+                                        Click="OnCreateUnitClick"
+                                        ToolTip.Tip="Create .filekeep here">
+                                  <ic:SymbolIcon Symbol="AddCircle" IconVariant="Regular" FontSize="14" />
+                                </Button>
+                                <Button Classes="rowActionButton"
+                                        IsVisible="{Binding ShowDeleteIdle}"
+                                        Click="OnDeleteUnitClick"
+                                        ToolTip.Tip="Remove .filekeep">
+                                  <ic:SymbolIcon Symbol="DismissCircle" IconVariant="Regular" FontSize="14" />
+                                </Button>
+                                <Button Classes="rowActionButton"
+                                        IsVisible="{Binding ShowDeleteArmed}"
+                                        Click="OnDeleteUnitClick"
+                                        Background="{DynamicResource SystemFillColorCriticalBackgroundBrush}"
+                                        Foreground="White"
+                                        ToolTip.Tip="Click again to confirm delete">
+                                  <ic:SymbolIcon Symbol="Delete" FontSize="14" />
+                                </Button>
+                                <Button Classes="rowActionButton"
+                                        IsVisible="{Binding IsDirectory}"
+                                        Click="OnRefreshFolderClick"
+                                        ToolTip.Tip="Refresh folder contents">
+                                  <ic:SymbolIcon Symbol="ArrowClockwise" FontSize="14" />
+                                </Button>
+                              </StackPanel>
+                            </StackPanel>
+                          </Grid>
+                        </DataTemplate>
+                      </ListBox.ItemTemplate>
+                    </ListBox>
+                  </Border>
+
+                  <TextBlock Grid.Row="3" Margin="0,8,0,0" Opacity="0.7" FontSize="12"
+                             Text="{Binding StatusText}" />
+                </Grid>
+              </DataTemplate>
+            </ContentControl.ContentTemplate>
+          </ContentControl>
+        </Panel>
+      </Border>
+    </Grid>
+  </Grid>
+</UserControl>
